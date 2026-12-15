@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Location Picker</title>
+    
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+          integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+          crossorigin=""/>
+    
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: Arial, sans-serif;
+        }
+        
+        #map {
+            width: 100%;
+            height: 100vh;
+        }
+        
+        .info-panel {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            background: white;
+            padding: 10px;
+            border-radius: 5px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+            z-index: 1000;
+            font-size: 14px;
+        }
+        
+        .coordinates {
+            margin-top: 5px;
+            font-weight: bold;
+            color: #007bff;
+        }
+    </style>
+</head>
+<body>
+    <div class="info-panel">
+        <div>Click on the map to select a location</div>
+        <div class="coordinates" id="coords">Lat: --, Lon: --</div>
+    </div>
+    <div id="map"></div>
+    
+    <!-- Leaflet JavaScript -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+            integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+            crossorigin=""></script>
+    
+    <script>
+        // Initialize map centered on India
+        let userLat = 20.5937;
+        let userLon = 78.9629;
+        let currentZoom = 13;
+        
+        const map = L.map('map').setView([userLat, userLon], 5); // Start with India
+        
+        // Add OpenStreetMap tiles (free, no API key required)
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '© OpenStreetMap contributors',
+            maxZoom: 19
+        }).addTo(map);
+        
+        // Variable to store the current marker
+        let currentMarker = null;
+        let userLocationMarker = null;
+        
+        // Try to get user's current location automatically
+        if (navigator.geolocation) {
+            // Show status
+            const infoPanel = document.querySelector('.info-panel');
+            infoPanel.innerHTML = '<div>📍 Getting your location...</div><div class="coordinates" id="coords">Waiting...</div>';
+            
+            navigator.geolocation.getCurrentPosition(
+                function(position) {
+                    userLat = position.coords.latitude;
+                    userLon = position.coords.longitude;
+                    currentZoom = 15; // Closer zoom for user location
+                    
+                    // Center map on user's location
+                    map.setView([userLat, userLon], currentZoom);
+                    
+                    // Add marker for user's current location
+                    userLocationMarker = L.marker([userLat, userLon], {
+                        icon: L.divIcon({
+                            className: 'user-location',
+                            html: '<div style="background-color: #3b82f6; width: 16px; height: 16px; border-radius: 50%; border: 3px solid white; box-shadow: 0 0 0 2px #3b82f6;"></div>',
+                            iconSize: [16, 16]
+                        })
+                    }).addTo(map);
+                    userLocationMarker.bindPopup('<b>📍 Your Location</b>').openPopup();
+                    
+                    // Update info panel
+                    const coordsDisplay = document.getElementById('coords');
+                    coordsDisplay.textContent = `Current: ${userLat.toFixed(6)}, ${userLon.toFixed(6)}`;
+                    coordsDisplay.style.color = '#3b82f6';
+                    
+                    // Update main panel
+                    infoPanel.innerHTML = '<div>📍 Found your location!</div>' +
+                                          '<div style="font-size: 11px; color: #666;">Click anywhere on the map to select a new location</div>' +
+                                          '<div class="coordinates" id="coords">Current: ' + 
+                                          userLat.toFixed(4) + ', ' + userLon.toFixed(4) + '</div>';
+                },
+                function(error) {
+                    console.log('Geolocation error: ' + error.message);
+                    // Show error but continue with India center
+                    const infoPanel = document.querySelector('.info-panel');
+                    infoPanel.innerHTML = '<div>⚠️ Could not get your location</div>' +
+                                          '<div style="font-size: 11px; color: #666;">Showing India (default)</div>' +
+                                          '<div class="coordinates" id="coords">Click on the map to select a location</div>';
+                }
+            );
+        } else {
+            console.log('Geolocation is not supported by this browser');
+        }
+        
+        // Click event handler to drop marker
+        map.on('click', function(e) {
+            const lat = e.latlng.lat;
+            const lon = e.latlng.lng;
+            
+            // Remove previous marker if exists (but keep user location marker)
+            if (currentMarker) {
+                map.removeLayer(currentMarker);
+            }
+            
+            // Create new marker at clicked location
+            currentMarker = L.marker([lat, lon], {
+                icon: L.icon({
+                    iconUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png',
+                    iconSize: [25, 41],
+                    iconAnchor: [12, 41]
+                })
+            }).addTo(map);
+            
+            // Create popup with coordinates
+            const popupContent = `
+                <b>📍 Selected Location</b><br>
+                Latitude: ${lat.toFixed(6)}<br>
+                Longitude: ${lon.toFixed(6)}
+            `;
+            currentMarker.bindPopup(popupContent).openPopup();
+            
+            // Update the info panel
+            const infoPanel = document.querySelector('.info-panel');
+            infoPanel.innerHTML = '<div>✓ Location Selected!</div>' +
+                                  '<div style="font-size: 11px; color: #22c55e;">Coordinates saved</div>' +
+                                  '<div class="coordinates" id="coords" style="color: #22c55e;">' +
+                                  `Lat: ${lat.toFixed(4)}, Lon: ${lon.toFixed(4)}</div>`;
+            
+            // Copy coordinates to clipboard automatically (NO download!)
+            const coordText = `${lat},${lon}`;
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(coordText).then(() => {
+                    console.log('Coordinates copied to clipboard!');
+                }).catch(err => {
+                    console.log('Clipboard copy failed: ' + err);
+                });
+            }
+            
+            // Store in localStorage as backup
+            localStorage.setItem('lastSelectedLat', lat.toString());
+            localStorage.setItem('lastSelectedLon', lon.toString());
+            localStorage.setItem('locationSelected', 'true');
+            localStorage.setItem('timestamp', Date.now().toString());
+        });
+        
+        // Optional: Function to programmatically set location from Java
+        window.setLocation = function(lat, lon) {
+            if (currentMarker) {
+                map.removeLayer(currentMarker);
+            }
+            currentMarker = L.marker([lat, lon]).addTo(map);
+            currentMarker.bindPopup(`Location: ${lat.toFixed(6)}, ${lon.toFixed(6)}`).openPopup();
+            map.setView([lat, lon], 13);
+            document.getElementById('coords').textContent = 
+                `Lat: ${lat.toFixed(6)}, Lon: ${lon.toFixed(6)}`;
+        };
+        
+        // Optional: Function to get current location (can be called from Java)
+        window.getCurrentLocation = function() {
+            if (currentMarker) {
+                const latlng = currentMarker.getLatLng();
+                return {
+                    lat: latlng.lat,
+                    lon: latlng.lng
+                };
+            }
+            return null;
+        };
+        
+        // Optional: Function to clear the marker
+        window.clearLocation = function() {
+            if (currentMarker) {
+                map.removeLayer(currentMarker);
+                currentMarker = null;
+                document.getElementById('coords').textContent = 'Lat: --, Lon: --';
+            }
+        };
+    </script>
+</body>
+</html>
+

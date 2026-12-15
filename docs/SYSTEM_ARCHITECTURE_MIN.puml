@@ -1,0 +1,38 @@
+@startuml Smart Parking - Architecture (Condensed)
+title Smart Parking System - Condensed Architecture
+
+skinparam componentStyle rectangle
+skinparam shadowing false
+skinparam defaultFontName Segoe UI
+
+actor User
+
+package "Desktop App" {
+  [MainApp]
+  [UI Layer]
+  [Management Tools]
+  [AppEvents] <<Event Bus>>
+}
+
+package "Data Access" {
+  [ParkingSlotDAO] <<DAO>>
+}
+
+package "Persistence" {
+  [SQLite JDBC] <<Jar>>
+  [SQLite DB] <<Database>>
+}
+
+User --> [MainApp]
+[MainApp] --> [UI Layer]
+[MainApp] --> [Management Tools]
+[UI Layer] --> [ParkingSlotDAO]
+[Management Tools] --> [ParkingSlotDAO]
+[ParkingSlotDAO] --> [SQLite JDBC]
+[SQLite JDBC] --> [SQLite DB]
+[UI Layer] ..> [AppEvents]
+[Management Tools] ..> [AppEvents]
+[AppEvents] --> [UI Layer]
+
+@enduml
+

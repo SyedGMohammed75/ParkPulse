@@ -1,0 +1,116 @@
+@startuml System Architecture - Smart Parking System
+title Smart Parking System - High-Level Architecture
+
+skinparam componentStyle rectangle
+skinparam shadowing false
+skinparam defaultFontName Segoe UI
+skinparam packageStyle rectangle
+
+actor User
+
+package "Desktop App (Java/Swing)" {
+  [MainApp] <<JFrame>>
+
+  package "UI Layer" {
+    [SmartParkingFloor] <<Panel>>
+    [ParkingGridPanel] <<Panel>>
+    [RealisticParkingGridPanel] <<Panel>>
+    [SlotPanel] <<Component>>
+    [ModernSlotPanel] <<Component>>
+    [LegendPanel] <<Component>>
+    [StatusBarPanel] <<Component>>
+    [ModernDialog] <<Dialog>>
+    [PaymentDialog] <<Dialog>>
+  }
+
+  package "Management Tools" {
+    [DatabaseViewer] <<Window>>
+    [HistoryViewer] <<Window>>
+    [RentalPortalDialog] <<Dialog>>
+    [RentalToolbar] <<Toolbar>>
+    [FloorPlanManager] <<Controller>>
+  }
+
+  [AppEvents] <<Event Bus>>
+}
+
+package "Data Access Layer" {
+  [ParkingSlotDAO] <<DAO>>
+  [SlotData] <<Model>>
+}
+
+package "Persistence" {
+  [SQLite DB] <<Database>>
+}
+
+package "Libraries" {
+  [SQLite JDBC] <<Jar>>
+  [FlatLaf] <<Jar>>
+}
+
+package "Resources" {
+  [Images (car.png, electric.jpg)] <<Assets>>
+  [resources/database/parking.db] <<File>>
+}
+
+User --> [MainApp] : clicks, inputs
+
+[MainApp] --> [SmartParkingFloor]
+[MainApp] --> [ParkingGridPanel]
+[MainApp] --> [RealisticParkingGridPanel]
+[MainApp] --> [LegendPanel]
+[MainApp] --> [StatusBarPanel]
+[MainApp] --> [PaymentDialog]
+[MainApp] --> [DatabaseViewer]
+[MainApp] --> [HistoryViewer]
+[MainApp] --> [RentalPortalDialog]
+
+[SmartParkingFloor] --> [SlotPanel]
+[ParkingGridPanel] --> [ModernSlotPanel]
+[RealisticParkingGridPanel] --> [SlotPanel]
+
+[SlotPanel] ..> [PaymentDialog]
+[ModernSlotPanel] ..> [PaymentDialog]
+
+"UI Layer" ..> [AppEvents] : subscribe/emit
+"Management Tools" ..> [AppEvents] : subscribe/emit
+
+[AppEvents] --> [ParkingGridPanel] : dataChanged()
+[AppEvents] --> [RealisticParkingGridPanel] : dataChanged()
+[AppEvents] --> [StatusBarPanel] : update()
+
+"UI Layer" --> [ParkingSlotDAO] : load/update slots
+"Management Tools" --> [ParkingSlotDAO] : admin operations
+[ParkingSlotDAO] --> [SlotData] : map rows
+[ParkingSlotDAO] --> [SQLite JDBC]
+[SQLite JDBC] --> [SQLite DB]
+
+"UI Layer" ..> [Images (car.png, electric.jpg)]
+[MainApp] ..> [FlatLaf] : optional L&F setup
+
+note right of [ParkingSlotDAO]
+  Responsibilities:
+  - Initialize schema (tables, indexes)
+  - CRUD for parking_slots
+  - History logging
+  - Rental management
+  - Counters and search
+end note
+
+note bottom of [AppEvents]
+  Lightweight in-process pub/sub
+  to refresh views on data changes
+end note
+
+legend right
+  |= Element |= Type |
+  | Frame | Window / JFrame |
+  | Panel/Component | Swing UI component |
+  | DAO | Data Access Object |
+  | Model | Data transfer model |
+  | Jar | Third-party library |
+  | Database | SQLite file |
+endlegend
+
+@enduml
+

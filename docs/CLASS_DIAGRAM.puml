@@ -1,0 +1,86 @@
+@startuml Smart Parking System - Class Diagram (Condensed)
+title Smart Parking System - Condensed Class Diagram
+
+hide circle
+skinparam classAttributeIconSize 0
+skinparam classFontName Segoe UI
+skinparam defaultFontName Segoe UI
+skinparam class {
+  BackgroundColor White
+  BorderColor #666
+  ArrowColor #444
+}
+
+package "Application" as App {
+  class MainApp {
+    - dao: ParkingSlotDAO
+    - currentFloor: int
+    + MainApp()
+    - switchFloor(floor: int): void
+    - updateStatus(): void
+  }
+}
+
+package "UI" as UI {
+  class ParkingGridPanel {
+    - dao: ParkingSlotDAO
+    - floor: int
+    + reload(): void
+  }
+  class RealisticParkingGridPanel {
+    - dao: ParkingSlotDAO
+    - floor: int
+    + reload(): void
+  }
+  class SlotPanel {
+    - slot: SlotData
+    - dao: ParkingSlotDAO
+  }
+}
+
+package "Data" as Data {
+  class ParkingSlotDAO {
+    + getSlotsForFloor(floor: int): List<SlotData>
+    + getSlot(slotId: int): SlotData
+    + assignVehicle(slotId: int, vehicle: String, ticket: String): void
+    + releaseVehicle(slotId: int, ticket: String): boolean
+    + reserveSlot(slotId: int, reserver: String): void
+  }
+  class SlotData {
+    - id: int
+    - floor: int
+    - slotNumber: int
+    - status: String
+    + isOccupied(): boolean
+    + isReserved(): boolean
+    + getSlotName(): String
+  }
+  class DatabaseManager {
+    + {static} getConnection(): Connection
+  }
+}
+
+class AppEvents {
+  + {static} addListener(listener: Runnable)
+  + {static} fireDataChanged()
+}
+
+' Key relationships only
+App.MainApp --> Data.ParkingSlotDAO
+App.MainApp *-- UI.ParkingGridPanel
+App.MainApp *-- UI.RealisticParkingGridPanel
+UI.ParkingGridPanel --> Data.ParkingSlotDAO
+UI.RealisticParkingGridPanel --> Data.ParkingSlotDAO
+UI.SlotPanel --> Data.SlotData
+Data.ParkingSlotDAO ..> Data.DatabaseManager
+AppEvents ..> UI.ParkingGridPanel : notify
+AppEvents ..> UI.RealisticParkingGridPanel : notify
+
+legend right
+| --> | uses |
+| *-- | composed of |
+| ..> | depends on |
+endlegend
+
+@enduml
+

@@ -1,0 +1,56 @@
+@startuml MainApp - Class (Condensed)
+title MainApp and Core Collaborators (Condensed)
+
+hide circle
+skinparam classAttributeIconSize 0
+skinparam defaultFontName Segoe UI
+
+class MainApp {
+  - dao: ParkingSlotDAO
+  - currentFloor: int
+  + MainApp()
+  - switchFloor(floor: int): void
+  - updateStatus(): void
+}
+
+class ParkingGridPanel {
+  - dao: ParkingSlotDAO
+  - floor: int
+  + reload(): void
+}
+
+class RealisticParkingGridPanel {
+  - dao: ParkingSlotDAO
+  - floor: int
+  + reload(): void
+}
+
+class ParkingSlotDAO {
+  + getSlotsForFloor(floor: int): List<SlotData>
+  + assignVehicle(slotId: int, vehicle: String, ticket: String): void
+}
+
+class SlotData {
+  - id: int
+  - floor: int
+  - slotNumber: int
+  - status: String
+}
+
+class AppEvents {
+  + {static} addListener(l: Runnable)
+  + {static} fireDataChanged()
+}
+
+MainApp *-- ParkingGridPanel
+MainApp *-- RealisticParkingGridPanel
+MainApp --> ParkingSlotDAO
+ParkingGridPanel --> ParkingSlotDAO
+RealisticParkingGridPanel --> ParkingSlotDAO
+ParkingGridPanel --> SlotData
+RealisticParkingGridPanel --> SlotData
+AppEvents ..> ParkingGridPanel : notify
+AppEvents ..> RealisticParkingGridPanel : notify
+
+@enduml
+

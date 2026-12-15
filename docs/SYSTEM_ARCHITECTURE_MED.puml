@@ -1,0 +1,88 @@
+@startuml Smart Parking - Architecture (Medium)
+title Smart Parking System - Medium Detail Architecture
+
+skinparam componentStyle rectangle
+skinparam shadowing false
+skinparam defaultFontName Segoe UI
+skinparam packageStyle rectangle
+
+actor User
+
+package "Desktop App (Java/Swing)" {
+  [MainApp] <<JFrame>>
+
+  package "UI Layer" {
+    [SmartParkingFloor] <<Panel>>
+    [ParkingGridPanel] <<Panel>>
+    [RealisticParkingGridPanel] <<Panel>>
+    [SlotPanel] <<Component>>
+    [PaymentDialog] <<Dialog>>
+    [LegendPanel] <<Component>>
+    [StatusBarPanel] <<Component>>
+  }
+
+  package "Management" {
+    [DatabaseViewer] <<Window>>
+    [HistoryViewer] <<Window>>
+    [RentalPortalDialog] <<Dialog>>
+  }
+
+  [AppEvents] <<Event Bus>>
+}
+
+package "Domain & Data Access" {
+  [ParkingSlotDAO] <<DAO>>
+  [SlotData] <<Model>>
+}
+
+package "Persistence" {
+  [SQLite JDBC] <<Jar>>
+  [SQLite DB] <<Database>>
+}
+
+package "UI/Theme & Assets" {
+  [FlatLaf] <<Jar>>
+  [Images (car.png, electric.jpg)] <<Assets>>
+}
+
+User --> [MainApp] : interactions
+
+[MainApp] --> [SmartParkingFloor]
+[MainApp] --> [ParkingGridPanel]
+[MainApp] --> [RealisticParkingGridPanel]
+[MainApp] --> [LegendPanel]
+[MainApp] --> [StatusBarPanel]
+[MainApp] ..> [PaymentDialog]
+[MainApp] ..> [DatabaseViewer]
+[MainApp] ..> [HistoryViewer]
+[MainApp] ..> [RentalPortalDialog]
+[MainApp] ..> [FlatLaf] : optional L&F
+
+[SmartParkingFloor] *-- [SlotPanel]
+[ParkingGridPanel] *-- [SlotPanel]
+[RealisticParkingGridPanel] *-- [SlotPanel]
+[SlotPanel] ..> [PaymentDialog]
+
+"UI Layer" --> [ParkingSlotDAO] : read/update slots
+"Management" --> [ParkingSlotDAO] : admin ops
+[ParkingSlotDAO] --> [SlotData] : map rows
+[ParkingSlotDAO] --> [SQLite JDBC]
+[SQLite JDBC] --> [SQLite DB]
+
+"UI Layer" ..> [Images (car.png, electric.jpg)]
+[AppEvents] --> [SmartParkingFloor] : dataChanged()
+[AppEvents] --> [ParkingGridPanel] : dataChanged()
+[AppEvents] --> [RealisticParkingGridPanel] : dataChanged()
+[AppEvents] --> [StatusBarPanel] : update()
+"UI Layer" ..> [AppEvents] : publish/subscribe
+"Management" ..> [AppEvents] : publish/subscribe
+
+note right of [ParkingSlotDAO]
+  - Initialize schema and indexes
+  - CRUD on parking_slots
+  - History logging
+  - Rental & payment management
+end note
+
+@enduml
+

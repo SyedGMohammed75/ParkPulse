@@ -1,0 +1,16 @@
+# Compiled Java bytecode and build outputs
+*.class
+output/
+scripts/output/
+sources.txt
+
+# Runtime database & logs (parking.db is auto-created on first launch)
+/parking.db
+logs/
+
+# OS & IDE files
+.DS_Store
+Thumbs.db
+.idea/
+*.iml
+.vscode/
