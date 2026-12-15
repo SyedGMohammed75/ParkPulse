@@ -99,7 +99,7 @@ Additional design notes, architecture diagrams, and guides are available in `doc
 ## Authors
 
 Developed by:
+- **Syed Gaffar Mohammed**
 - **Aryav Pandey**
 - **Snehal Haldar**
 - **Anuj Kumar**
-- **Syed Gaffar**
