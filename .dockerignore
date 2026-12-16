@@ -1,0 +1,10 @@
+.git/
+output/
+scripts/output/
+logs/
+docs/
+parking.db
+sources.txt
+*.class
+.DS_Store
+Thumbs.db

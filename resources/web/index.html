@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ParkPulse — Smart Parking System</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+        integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+        crossorigin="">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-logo">P</div>
+      <div>
+        <h1>ParkPulse</h1>
+        <span class="brand-sub">Smart Multi-Floor Parking Control</span>
+      </div>
+    </div>
+
+    <nav class="nav-tabs" role="tablist">
+      <button class="nav-tab active" data-view="map">Floor Map</button>
+      <button class="nav-tab" data-view="rentals">Rental Portal</button>
+      <button class="nav-tab" data-view="database">Database</button>
+      <button class="nav-tab" data-view="history">History Log</button>
+    </nav>
+
+    <div class="topbar-actions">
+      <span class="live-pill" id="liveStatus">
+        <span class="dot"></span> Live
+      </span>
+      <button class="btn btn-ghost" id="refreshBtn" title="Refresh data">↻ Refresh</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Global KPI Summary -->
+    <section class="summary-strip" id="globalSummary">
+      <div class="kpi-card">
+        <span class="kpi-label">Total Bays</span>
+        <strong class="kpi-value" id="totTotal">168</strong>
+      </div>
+      <div class="kpi-card kpi-free">
+        <span class="kpi-label">Available</span>
+        <strong class="kpi-value" id="totFree">--</strong>
+      </div>
+      <div class="kpi-card kpi-occupied">
+        <span class="kpi-label">Occupied</span>
+        <strong class="kpi-value" id="totOccupied">--</strong>
+      </div>
+      <div class="kpi-card kpi-reserved">
+        <span class="kpi-label">Reserved</span>
+        <strong class="kpi-value" id="totReserved">--</strong>
+      </div>
+      <div class="kpi-card kpi-rental">
+        <span class="kpi-label">Rentals</span>
+        <strong class="kpi-value" id="totRentals">--</strong>
+      </div>
+      <div class="kpi-card kpi-ev">
+        <span class="kpi-label">EV Bays</span>
+        <strong class="kpi-value" id="totEv">--</strong>
+      </div>
+    </section>
+
+    <!-- VIEW 1: INTERACTIVE FLOOR MAP -->
+    <section class="view active" id="view-map">
+      <div class="toolbar">
+        <div class="floor-pills" id="floorPills">
+          <button class="floor-pill active" data-floor="1">Floor 1 <span class="badge" id="f1-free">--</span></button>
+          <button class="floor-pill" data-floor="2">Floor 2 <span class="badge" id="f2-free">--</span></button>
+          <button class="floor-pill" data-floor="3">Floor 3 <span class="badge" id="f3-free">--</span></button>
+          <button class="floor-pill" data-floor="4">Floor 4 <span class="badge" id="f4-free">--</span></button>
+        </div>
+
+        <div class="search-box">
+          <input type="search" id="mapSearch" placeholder="Highlight slot, plate, ticket, or reserver...">
+        </div>
+      </div>
+
+      <div class="legend">
+        <span class="legend-item"><i class="swatch free"></i> Available</span>
+        <span class="legend-item"><i class="swatch occupied"></i> Occupied</span>
+        <span class="legend-item"><i class="swatch reserved"></i> Reserved</span>
+        <span class="legend-item"><i class="swatch charging"></i> EV Charging ⚡</span>
+        <span class="legend-item"><i class="swatch rental"></i> Rental 🏠</span>
+      </div>
+
+      <div class="floor-canvas">
+        <div class="gate gate-entry">ENTRY</div>
+        <div class="floor-bays" id="floorBays"></div>
+        <div class="gate gate-exit">EXIT</div>
+      </div>
+    </section>
+
+    <!-- VIEW 2: RENTAL PORTAL -->
+    <section class="view" id="view-rentals">
+      <div class="rental-layout">
+        <div class="panel">
+          <div class="panel-header">
+            <h2>Offer a Rental Space</h2>
+            <p>Convert any free slot into an hourly rental listing with map coordinates.</p>
+          </div>
+          <form id="rentalForm" class="form-stack">
+            <label>
+              <span>Free Parking Slot (Floors 1–4)</span>
+              <select id="rentalSlotSelect" required></select>
+            </label>
+            <div class="form-row">
+              <label>
+                <span>Owner Name</span>
+                <input type="text" id="rentalOwner" placeholder="e.g. Syed Gaffar" required>
+              </label>
+              <label>
+                <span>Price / Hour ($)</span>
+                <input type="number" id="rentalPrice" step="0.50" min="0.50" value="5.00" required>
+              </label>
+            </div>
+            <div class="form-row">
+              <label>
+                <span>Latitude</span>
+                <input type="number" id="rentalLat" step="0.0001" value="28.6139" min="-90" max="90" required>
+              </label>
+              <label>
+                <span>Longitude</span>
+                <input type="number" id="rentalLon" step="0.0001" value="77.2090" min="-180" max="180" required>
+              </label>
+            </div>
+            <div class="quick-cities">
+              <span>Quick Select:</span>
+              <button type="button" class="chip" data-lat="28.6139" data-lon="77.2090">Delhi</button>
+              <button type="button" class="chip" data-lat="19.0760" data-lon="72.8777">Mumbai</button>
+              <button type="button" class="chip" data-lat="12.9716" data-lon="77.5946">Bangalore</button>
+            </div>
+            <div id="rentalMap" class="leaflet-box"></div>
+            <button type="submit" class="btn btn-primary">+ Create Rental Listing</button>
+          </form>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <h2>Active Rental Listings</h2>
+            <p>Manage active peer-to-peer rental slots across all floors.</p>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Slot</th>
+                  <th>Floor</th>
+                  <th>Owner</th>
+                  <th>Price/Hr</th>
+                  <th>Location</th>
+                  <th>Status</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="rentalsTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 3: DATABASE VIEWER -->
+    <section class="view" id="view-database">
+      <div class="panel">
+        <div class="panel-header row-between">
+          <div>
+            <h2>Database Viewer</h2>
+            <p>Live SQLite state of all 168 parking bays. Click any row to manage it.</p>
+          </div>
+          <div class="db-filters">
+            <select id="dbFloorFilter">
+              <option value="all">All Floors</option>
+              <option value="1">Floor 1</option>
+              <option value="2">Floor 2</option>
+              <option value="3">Floor 3</option>
+              <option value="4">Floor 4</option>
+            </select>
+            <select id="dbStatusFilter">
+              <option value="all">All Statuses</option>
+              <option value="FREE">FREE</option>
+              <option value="OCCUPIED">OCCUPIED</option>
+              <option value="RESERVED">RESERVED</option>
+              <option value="RENTAL">RENTAL</option>
+            </select>
+            <input type="search" id="dbSearch" placeholder="Search slot, vehicle, ticket...">
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Floor</th>
+                <th>Slot</th>
+                <th>Type</th>
+                <th>Status</th>
+                <th>Vehicle</th>
+                <th>Ticket</th>
+                <th>Reserver</th>
+                <th>Payment</th>
+              </tr>
+            </thead>
+            <tbody id="dbTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 4: HISTORY LOG -->
+    <section class="view" id="view-history">
+      <div class="panel">
+        <div class="panel-header row-between">
+          <div>
+            <h2>Transaction History Log</h2>
+            <p>Timestamped audit trail of entries, exits, reservations, rentals, and payments.</p>
+          </div>
+          <input type="search" id="historySearch" placeholder="Filter by slot ID, vehicle, ticket, action...">
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Log #</th>
+                <th>Slot ID</th>
+                <th>Vehicle</th>
+                <th>Ticket</th>
+                <th>Action</th>
+                <th>Timestamp (UTC)</th>
+              </tr>
+            </thead>
+            <tbody id="historyTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- SLOT ACTION MODAL -->
+  <div class="modal-backdrop hidden" id="slotModalBackdrop">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalSlotTitle">
+      <div class="modal-header">
+        <div>
+          <h3 id="modalSlotTitle">Slot F1P1</h3>
+          <span id="modalSlotSubtitle" class="modal-sub">Floor 1 • NORMAL</span>
+        </div>
+        <button class="modal-close" id="closeModalBtn" aria-label="Close">✕</button>
+      </div>
+      <div class="modal-body" id="modalSlotBody"></div>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toastContainer"></div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+          integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+          crossorigin=""></script>
+  <script src="/app.js"></script>
+</body>
+</html>

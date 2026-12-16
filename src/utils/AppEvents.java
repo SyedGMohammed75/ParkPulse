@@ -13,7 +13,10 @@ public class AppEvents {
     }
     public static void fireDataChanged() {
         List<Runnable> copy;
-        synchronized (AppEvents.class) { copy = new ArrayList<>(listeners); }
+        synchronized (AppEvents.class) {
+            if (listeners.isEmpty()) return;
+            copy = new ArrayList<>(listeners);
+        }
         for (Runnable r : copy) SwingUtilities.invokeLater(r);
     }
 }

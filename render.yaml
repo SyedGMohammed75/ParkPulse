@@ -1,0 +1,9 @@
+services:
+  - type: web
+    name: parkpulse
+    runtime: docker
+    plan: free
+    envVars:
+      - key: PARKPULSE_DB
+        value: /tmp/parking.db
+    healthCheckPath: /api/health

@@ -1,3 +1,4 @@
+import java.awt.GraphicsEnvironment;
 import java.sql.*;
 import java.util.ArrayList;
 import java.util.List;
@@ -19,11 +20,15 @@ public class ParkingSlotDAO {
                 // Switch to in-memory fallback and populate default slots
                 inMemory = true;
                 initializeMemorySlots();
-                try {
-                    JOptionPane.showMessageDialog(null,
-                            "Running with in-memory database (no sqlite-jdbc found). Data will not be persisted.",
-                            "In-Memory Fallback", JOptionPane.INFORMATION_MESSAGE);
-                } catch (Exception ignored) {}
+                if (!GraphicsEnvironment.isHeadless()) {
+                    try {
+                        JOptionPane.showMessageDialog(null,
+                                "Running with in-memory database (no sqlite-jdbc found). Data will not be persisted.",
+                                "In-Memory Fallback", JOptionPane.INFORMATION_MESSAGE);
+                    } catch (Exception ignored) {}
+                } else {
+                    System.err.println("Running with in-memory database (no sqlite-jdbc found). Data will not be persisted.");
+                }
             } else {
                 initializeSchema();
                 ensureSlotsPresent();
@@ -155,7 +160,7 @@ public class ParkingSlotDAO {
         );
     }
 
-    public List<SlotData> getAllSlots() {
+    public synchronized List<SlotData> getAllSlots() {
         if (inMemory) {
             return new ArrayList<>(memorySlots);
         }
@@ -168,7 +173,7 @@ public class ParkingSlotDAO {
         return list;
     }
 
-    public List<SlotData> getSlotsForFloor(int floor) {
+    public synchronized List<SlotData> getSlotsForFloor(int floor) {
         if (inMemory) {
             List<SlotData> out = new ArrayList<>();
             for (SlotData s : memorySlots) if (s.getFloor() == floor) out.add(s);
@@ -186,7 +191,7 @@ public class ParkingSlotDAO {
     }
 
     // -------- Actions + History --------
-    public void assignVehicle(int slotId, String vehicleNumber, String ticketId) {
+    public synchronized void assignVehicle(int slotId, String vehicleNumber, String ticketId) {
         if (inMemory) {
             for (SlotData s : memorySlots) {
                 if (s.getSlotId() == slotId) {
@@ -212,7 +217,7 @@ public class ParkingSlotDAO {
         } catch (SQLException e) { e.printStackTrace(); }
     }
 
-    public boolean releaseVehicle(int slotId, String ticketId) {
+    public synchronized boolean releaseVehicle(int slotId, String ticketId) {
         if (inMemory) {
             for (SlotData s : memorySlots) {
                 if (s.getSlotId() == slotId) {
@@ -252,7 +257,7 @@ public class ParkingSlotDAO {
         return false;
     }
 
-    public void reserveSlot(int slotId, String reserver) {
+    public synchronized void reserveSlot(int slotId, String reserver) {
         if (inMemory) {
             for (SlotData s : memorySlots) {
                 if (s.getSlotId() == slotId) {
@@ -277,7 +282,7 @@ public class ParkingSlotDAO {
         } catch (SQLException e) { e.printStackTrace(); }
     }
 
-    public void releaseReservation(int slotId) {
+    public synchronized void releaseReservation(int slotId) {
         if (inMemory) {
             for (SlotData s : memorySlots) {
                 if (s.getSlotId() == slotId) {
@@ -299,7 +304,7 @@ public class ParkingSlotDAO {
         } catch (SQLException e) { e.printStackTrace(); }
     }
 
-    public SlotData getSlot(int slotId) {
+    public synchronized SlotData getSlot(int slotId) {
         if (inMemory) {
             for (SlotData s : memorySlots) if (s.getSlotId() == slotId) return s;
             return null;
@@ -314,9 +319,9 @@ public class ParkingSlotDAO {
     }
 
     // -------- Counts --------
-    public int countOccupied(int floor) { return countByStatus(floor, "OCCUPIED"); }
-    public int countReserved(int floor) { return countByStatus(floor, "RESERVED"); }
-    public int countFree(int floor)     { return countByStatus(floor, "FREE"); }
+    public synchronized int countOccupied(int floor) { return countByStatus(floor, "OCCUPIED"); }
+    public synchronized int countReserved(int floor) { return countByStatus(floor, "RESERVED"); }
+    public synchronized int countFree(int floor)     { return countByStatus(floor, "FREE"); }
 
     private int countByStatus(int floor, String status) {
         if (inMemory) {
@@ -335,7 +340,7 @@ public class ParkingSlotDAO {
     }
 
     // -------- Search --------
-    public List<SlotData> searchSlots(String keyword) {
+    public synchronized List<SlotData> searchSlots(String keyword) {
         List<SlotData> list = new ArrayList<>();
         if (keyword == null) keyword = "";
         String low = keyword.toLowerCase();
@@ -374,7 +379,7 @@ public class ParkingSlotDAO {
     }
 
     // -------- History DAO --------
-    public void logHistory(int slotId, String vehicleNumber, String ticketId, String action) {
+    public synchronized void logHistory(int slotId, String vehicleNumber, String ticketId, String action) {
         if (inMemory) {
             String ts = java.time.LocalDateTime.now().toString();
             memoryHistory.add(new String[]{String.valueOf(slotId), vehicleNumber == null ? "" : vehicleNumber,
@@ -392,7 +397,7 @@ public class ParkingSlotDAO {
         } catch (SQLException e) { e.printStackTrace(); }
     }
 
-    public List<String[]> getHistory(String keyword) {
+    public synchronized List<String[]> getHistory(String keyword) {
         List<String[]> list = new ArrayList<>();
         if (inMemory) {
             String low = (keyword == null ? "" : keyword).toLowerCase();
@@ -432,7 +437,7 @@ public class ParkingSlotDAO {
     }
     
     // -------- Rental Space Management --------
-    public void createRentalSpace(int slotId, String owner, double price, double latitude, double longitude) {
+    public synchronized void createRentalSpace(int slotId, String owner, double price, double latitude, double longitude) {
         if (inMemory) {
             for (SlotData s : memorySlots) {
                 if (s.getSlotId() == slotId) {
@@ -462,11 +467,11 @@ public class ParkingSlotDAO {
         } catch (SQLException e) { e.printStackTrace(); }
     }
     
-    public void removeRentalSpace(int slotId) {
+    public synchronized void removeRentalSpace(int slotId) {
         if (inMemory) {
             for (SlotData s : memorySlots) {
                 if (s.getSlotId() == slotId) {
-                    s.setSlotType("NORMAL");
+                    s.setSlotType(isCornerSlot(s.getSlotNumber()) ? "CHARGING" : "NORMAL");
                     s.setStatus("FREE");
                     s.setRentalOwner(null);
                     s.setRentalPrice(0.0);
@@ -477,16 +482,19 @@ public class ParkingSlotDAO {
             }
             return;
         }
-        String sql = "UPDATE parking_slots SET slotType='NORMAL', status='FREE', rentalOwner=NULL, rentalPrice=0.0 WHERE id=?";
+        SlotData existing = getSlot(slotId);
+        String restoredType = (existing != null && isCornerSlot(existing.getSlotNumber())) ? "CHARGING" : "NORMAL";
+        String sql = "UPDATE parking_slots SET slotType=?, status='FREE', rentalOwner=NULL, rentalPrice=0.0 WHERE id=?";
         try (PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setInt(1, slotId);
+            ps.setString(1, restoredType);
+            ps.setInt(2, slotId);
             ps.executeUpdate();
             logHistory(slotId, null, null, "RENTAL_REMOVED");
             AppEvents.fireDataChanged();
         } catch (SQLException e) { e.printStackTrace(); }
     }
-    
-    public List<SlotData> getRentalSpaces() {
+
+    public synchronized List<SlotData> getRentalSpaces() {
         if (inMemory) {
             return memorySlots.stream().filter(SlotData::isRentalSlot).collect(Collectors.toList());
         }
@@ -500,7 +508,7 @@ public class ParkingSlotDAO {
     }
     
     // -------- Payment Management --------
-    public void updatePaymentStatus(int slotId, String paymentStatus) {
+    public synchronized void updatePaymentStatus(int slotId, String paymentStatus) {
         if (inMemory) {
             for (SlotData s : memorySlots) {
                 if (s.getSlotId() == slotId) {
@@ -522,7 +530,7 @@ public class ParkingSlotDAO {
         } catch (SQLException e) { e.printStackTrace(); }
     }
     
-    public List<SlotData> getSlotsWithPendingPayment() {
+    public synchronized List<SlotData> getSlotsWithPendingPayment() {
         if (inMemory) {
             List<SlotData> out = new ArrayList<>();
             for (SlotData s : memorySlots) if ("PENDING".equals(s.getPaymentStatus()) && s.isOccupied()) out.add(s);
